@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live poll — Claude Chat or Claude Code?</title>
+<style>
+ :root{--bg0:#0f172a;--bg1:#1e1b4b;--ink:#f8fafc;--indigo:#818cf8;--purple:#c084fc;--pink:#f472b6;--panel2:#1e293b;--line:#312e81;--muted:#64748b;}
+ *{box-sizing:border-box;} html,body{margin:0;min-height:100%;background:linear-gradient(135deg,var(--bg0),var(--bg1));color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
+ .wrap{max-width:760px;margin:0 auto;padding:34px 20px 52px;}
+ h1{color:var(--indigo);font-size:27px;margin:0 0 6px;line-height:1.2;}
+ .sub{color:#cbd5e1;font-size:16px;margin:0 0 22px;}
+ .opt{position:relative;width:100%;text-align:left;font:inherit;font-size:18px;color:var(--ink);
+   background:rgba(30,27,75,.6);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:10px 0;cursor:pointer;overflow:hidden;display:flex;align-items:center;gap:14px;}
+ .opt:hover{border-color:var(--indigo);} .opt:disabled{cursor:default;}
+ .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(129,140,248,.25);transition:width .4s ease;z-index:0;}
+ .opt>*{position:relative;z-index:1;}
+ .pk{flex:0 0 30px;height:30px;border-radius:6px;background:var(--panel2);color:var(--indigo);display:flex;align-items:center;justify-content:center;font-weight:800;}
+ .cnt{margin-left:auto;color:var(--purple);font-weight:800;font-variant-numeric:tabular-nums;}
+ .foot{color:var(--muted);font-size:14px;margin-top:18px;} .thanks{color:var(--pink);font-weight:700;}
+</style></head><body><div class="wrap">
+ <h1>Quick poll: Claude Chat or Claude Code?</h1>
+ <p class="sub">When would you reach for <b>Claude Code</b>? Tap one — results update live.</p>
+ <div id="opts">
+   <button class="opt" data-k="A"><span class="fill"></span><span class="pk">A</span><span>Edit files inside a project</span><span class="cnt">0</span></button>
+   <button class="opt" data-k="B"><span class="fill"></span><span class="pk">B</span><span>Run commands, tests, or validators</span><span class="cnt">0</span></button>
+   <button class="opt" data-k="C"><span class="fill"></span><span class="pk">C</span><span>Repeatable project rules like CLAUDE.md</span><span class="cnt">0</span></button>
+   <button class="opt" data-k="D"><span class="fill"></span><span class="pk">D</span><span>All of the above</span><span class="cnt">0</span></button>
+ </div>
+ <div class="foot" id="foot">Total votes: 0</div>
+<script>
+ const API="https://stepdqkzgbmwpuuatjbs.supabase.co/rest/v1/poll_votes";
+ const KEY="sb_publishable_qf_UHX0_90OwkR9Qr5fQ0A_fc53gc0H";
+ const H={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"};
+ const opts=[...document.querySelectorAll(".opt")];
+ async function tally(){
+   try{const r=await fetch(API+"?select=choice",{headers:H});if(!r.ok)return;const rows=await r.json();
+     const c={A:0,B:0,C:0,D:0};rows.forEach(x=>{if(c[x.choice]!=null)c[x.choice]++;});
+     const max=Math.max(1,c.A,c.B,c.C,c.D);
+     opts.forEach(o=>{const k=o.dataset.k;o.querySelector(".cnt").textContent=c[k];o.querySelector(".fill").style.width=(c[k]/max*100)+"%";});
+     const tot=rows.length;const f=document.getElementById("foot");
+     if(!f.dataset.voted)f.textContent="Total votes: "+tot; else f.innerHTML='<span class="thanks">Thanks — your vote is in.</span> &nbsp;Total votes: '+tot;
+   }catch(e){}
+ }
+ async function vote(k){
+   if(localStorage.getItem("cc_poll_voted"))return;
+   localStorage.setItem("cc_poll_voted",k);
+   document.getElementById("foot").dataset.voted="1";
+   opts.forEach(o=>o.disabled=true);
+   try{await fetch(API,{method:"POST",headers:{...H,Prefer:"return=minimal"},body:JSON.stringify({choice:k})});}catch(e){}
+   tally();
+ }
+ opts.forEach(o=>{if(localStorage.getItem("cc_poll_voted")){o.disabled=true;document.getElementById("foot").dataset.voted="1";}o.addEventListener("click",()=>vote(o.dataset.k));});
+ tally();setInterval(tally,3000);
+</script></div></body></html>
